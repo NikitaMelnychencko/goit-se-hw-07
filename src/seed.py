@@ -1,6 +1,14 @@
 import faker
 from random import randint, choice
-import sqlite3
+from create_db import Students, session, Groups, Teachers, Subjects, Grades
+
+# from sqlalchemy import create_engine
+# from sqlalchemy.orm import sessionmaker
+
+
+# engine = create_engine('sqlite:///school.db', echo=False)
+# DBSession = sessionmaker(bind=engine)
+# session = DBSession()
 
 NUMBER_STUDENTS = 50
 NUMBER_TEACHERS = 10
@@ -61,44 +69,25 @@ def fake_grades(subjects, students):
             subject_id = subjects.index(choice(current_subject)) + 1
             grade = randint(1, 100)
             fake_data = faker.Faker()
-            date = fake_data.date()
+            date = fake_data.date_object()
             fake_grades.append((student_id + 1, subject_id, grade, date))
     return fake_grades
 
 def insert_data_to_db(teachers, students, subjects, grades):
-    # Create database connection
-    with sqlite3.connect("school.db") as con:
-        cur = con.cursor()
-        try:
-            # Insert users
-            sql_to_students = """INSERT INTO students(fullname, email, group_id)
-                            VALUES (?, ?, ?)"""
-            cur.executemany(sql_to_students, students)
-
-            # Insert teachers
-            sql_to_teachers = """INSERT INTO teachers(fullname, email)
-                            VALUES (?, ?)"""
-            cur.executemany(sql_to_teachers, teachers)
-
-            # Insert subjects
-            sql_to_subjects = """INSERT INTO subjects(name, teacher_id, group_id)
-                            VALUES (?, ?, ?)"""
-            cur.executemany(sql_to_subjects, subjects)
-
-            # Insert grades
-            sql_to_grades = """INSERT INTO grades(student_id, subject_id, grade, date)
-                            VALUES (?, ?, ?, ?)"""
-            cur.executemany(sql_to_grades, grades)
-
-                # Commit changes
-            con.commit()
-            print(f"Added {len(teachers)} teachers and {len(students)} students")
-            print(f"Added {len(subjects)} subjects and {len(grades)} grades")
-        except sqlite3.Error as e:
-            print(f"Error: {e}")
-            con.rollback()
-        finally:
-            con.close()
+    session.add_all(Groups(name=name) for name in ("Group 1", "Group 2", "Group 3"))
+    session.add_all(
+        Students(fullname=s[0], email=s[1], group_id=s[2]) for s in students
+    )
+    session.add_all(
+        Teachers(fullname=t[0], email=t[1]) for t in teachers
+    )
+    session.add_all(
+        Subjects(name=s[0], teacher_id=s[1], group_id=s[2]) for s in subjects
+    )
+    session.add_all(
+        Grades(student_id=g[0], subject_id=g[1], grade=g[2], date=g[3]) for g in grades
+    )
+    session.commit()
 
 
 if __name__ == "__main__":
