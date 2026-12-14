@@ -9,8 +9,6 @@ session = DBSession()
 
 Base = declarative_base()
 
-
-
 class Students(Base):
     __tablename__ = 'students'
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
@@ -71,9 +69,3 @@ class Grades(Base):
         viewonly=True,
         back_populates="grades",
     )
-
-Base.metadata.create_all(engine)
-Base.metadata.bind = engine
-
-if __name__ == "__main__":
-    pass

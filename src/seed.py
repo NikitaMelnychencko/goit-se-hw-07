@@ -1,6 +1,6 @@
 import faker
 from random import randint, choice
-from create_db import Students, session, Groups, Teachers, Subjects, Grades
+from models import Students, session, Groups, Teachers, Subjects, Grades
 
 # from sqlalchemy import create_engine
 # from sqlalchemy.orm import sessionmaker
@@ -11,9 +11,9 @@ from create_db import Students, session, Groups, Teachers, Subjects, Grades
 # session = DBSession()
 
 NUMBER_STUDENTS = 50
-NUMBER_TEACHERS = 10
+NUMBER_TEACHERS = 5
 NUMBER_GROUPS = 3
-NUMBER_SUBJECTS = 9
+NUMBER_SUBJECTS = 8
 NUMBER_GRADES = 20
 
 
@@ -27,23 +27,24 @@ def generate_fake_data():
     fullnames = set()
     emails = set()
     for _ in range(NUMBER_STUDENTS):
-        fullname = fake_data.name()
-        email = fake_data.email()
+        while True:
+            fullname = fake_data.name()
+            email = fake_data.email()
+            if fullname not in fullnames and email not in emails:
+                break
+        fullnames.add(fullname)
+        emails.add(email)
         group_id = randint(1, NUMBER_GROUPS)
-        if email not in emails:
-            emails.add(email)
-        if fullname not in fullnames:
-            fullnames.add(fullname)
-
         fake_students.append((fullname, email, group_id))
 
     for _ in range(NUMBER_TEACHERS):
-        fullname = fake_data.name()
-        email = fake_data.email()
-        if fullname not in fullnames:
-            fullnames.add(fullname)
-        if email not in emails:
-            emails.add(email)
+        while True:
+            fullname = fake_data.name()
+            email = fake_data.email()
+            if fullname not in fullnames and email not in emails:
+                break
+        fullnames.add(fullname)
+        emails.add(email)
         fake_teachers.append((fullname, email))
 
     fake_subjects = []  # here we will store subjects
@@ -53,7 +54,7 @@ def generate_fake_data():
     for n in range(NUMBER_SUBJECTS):
         fullname = f"Subject {n+1}"
         teacher_id = randint(1, NUMBER_TEACHERS)
-        group_id = randint(1, NUMBER_GROUPS)
+        group_id = (n % NUMBER_GROUPS) + 1
         fake_subjects.append((fullname, teacher_id, group_id))
 
 
@@ -74,6 +75,11 @@ def fake_grades(subjects, students):
     return fake_grades
 
 def insert_data_to_db(teachers, students, subjects, grades):
+    session.query(Grades).delete()
+    session.query(Subjects).delete()
+    session.query(Students).delete()
+    session.query(Teachers).delete()
+    session.query(Groups).delete()
     session.add_all(Groups(name=name) for name in ("Group 1", "Group 2", "Group 3"))
     session.add_all(
         Students(fullname=s[0], email=s[1], group_id=s[2]) for s in students
@@ -91,6 +97,13 @@ def insert_data_to_db(teachers, students, subjects, grades):
 
 
 if __name__ == "__main__":
-    teachers, students, subjects = generate_fake_data()
-    grades = fake_grades(subjects, students)
-    insert_data_to_db(teachers, students, subjects, grades)
+    try:
+        teachers, students, subjects = generate_fake_data()
+        grades = fake_grades(subjects, students)
+        insert_data_to_db(teachers, students, subjects, grades)
+
+    except Exception as e:
+        print(e)
+        session.rollback()
+    finally:
+        session.close()
